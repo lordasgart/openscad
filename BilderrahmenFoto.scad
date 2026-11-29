@@ -27,6 +27,7 @@ clip_tol         = 0.2;  // Spiel Haken ↔ Absatz
 nagel_loch_d     = 5;    // Nagelkopf-Durchmesser
 nagel_schlitz_b  = 2.5;  // Nagelschaft-Schlitzbreite
 nagel_schlitz_l  = 10;   // Schlitzlänge (Hänge-Hub)
+mit_nagelloch    = true; // false = ohne Nagelschlitz drucken
 
 // === Abgeleitete Größen ===
 aussen_b   = foto_breite + 2 * rahmen_breite;  // 171 mm
@@ -71,7 +72,7 @@ module rueckteil() {
                   foto_hoehe  + einlage_tol,
                   papier_dicke + einlage_tol + 0.1]);
 
-        nagel_aussparung();
+        if (mit_nagelloch) nagel_aussparung();
 
         // Snap-Absatz: äußere Stufe nahe Vorderseite
         translate([0, 0, teil_tiefe - clip_haken - clip_tol])
