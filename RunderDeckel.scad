@@ -3,16 +3,30 @@
 /* [Dimensions] */
 
 // Outer diameter of base plate
-d2 = 85; // [40:200]
+d2 = 90; // [40:200]
 
 // Diameter of top cylinder
-d1 = 75; // [30:190]
+d1 = 72; // [30:190]
 
 // Height of each layer
 h = 2.4; // [0.5:0.1:20]
 
 // Edge rounding radius
 r = 0.5; // [0.1:0.1:5]
+
+/* [Text] */
+
+// Text on top surface
+top_text = "Text";
+
+// Enable text on top
+show_text = true;
+
+// Font size
+text_size = 8; // [2:0.5:30]
+
+// Text extrusion height
+text_depth = 0.4; // [0.1:0.1:3]
 
 /* [Quality] */
 
@@ -42,3 +56,10 @@ union() {
         }
     }
 }
+
+// Optional text on top surface, centered in x/y
+if (show_text)
+  translate([0, 0, h*2])
+  linear_extrude(height=text_depth)
+    text(top_text, size=text_size, font="Liberation Sans:style=Bold",
+         halign="center", valign="center");
