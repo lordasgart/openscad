@@ -47,7 +47,7 @@ module foto() {
 
 module nagel_aussparung() {
     tiefe   = teil_tiefe * 0.75;
-    y_mitte = aussen_h / 2 - rahmen_breite / 2;
+    y_mitte = aussen_h / 2 - rahmen_breite / 2 - 3;
     translate([0, y_mitte, 0]) {
         cylinder(d = nagel_loch_d, h = tiefe);
         translate([-nagel_schlitz_b/2, -nagel_schlitz_l, 0])
