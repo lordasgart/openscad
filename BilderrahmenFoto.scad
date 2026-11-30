@@ -30,16 +30,6 @@ nagel_schlitz_b  = 2.5;
 nagel_schlitz_l  = 10;
 mit_nagelloch    = false;
 
-// Materialspar-Kanäle auf der Rückseite (Fotoauflage bleibt geschlossen).
-// Querschnitt: Trapez mit 45°-Flanken und kurzem flachem Dach (Brücke).
-// Ungerade Anzahl: mittlerer Kanal liegt zentral -> Aufhängung an Nagel.
-// Gerade Anzahl:   in der Mitte liegt ein Steg  -> Klebeband/Klebepad.
-mit_kanaelen     = true;
-kanal_anzahl     = 5;
-kanal_breite     = 12;    // Breite unten (Öffnung auf der Rückseite)
-kanal_decke      = 1.2;   // Restmaterial zwischen Kanaldach und Fotoauflage
-kanal_rand       = rahmen_breite;  // Abstand der Kanäle zum Außenrand
-
 // === Abgeleitete Größen ===
 aussen_b   = foto_breite + 2 * rahmen_breite;  // 171 mm (Rückteil Außenmaß)
 aussen_h   = foto_hoehe  + 2 * rahmen_breite;  // 108 mm
@@ -88,28 +78,7 @@ module rueckteil() {
                   papier_dicke + einlage_tol + 0.1]);
 
         if (mit_nagelloch) nagel_aussparung();
-        if (mit_kanaelen) kanaele();
     }
-}
-
-module kanaele() {
-    foto_boden = teil_tiefe - papier_dicke - einlage_tol;  // Höhe der Fotoauflage
-    k_tiefe    = foto_boden - kanal_decke;
-    dach       = kanal_breite - 2 * k_tiefe;               // flache Brücke oben
-    assert(dach >= 0, "kanal_breite zu klein für 45°-Flanken");
-
-    feld_b = aussen_b - 2 * kanal_rand;
-    feld_h = aussen_h - 2 * kanal_rand;
-    teilung = feld_h / kanal_anzahl;
-
-    for (j = [0 : kanal_anzahl - 1])
-        translate([0, -feld_h/2 + teilung/2 + j * teilung, 0])
-        hull() {
-            translate([0, 0, -0.1])
-                cuboid([feld_b, kanal_breite, 0.1], anchor = BOTTOM);
-            translate([0, 0, k_tiefe - 0.01])
-                cuboid([feld_b - 2 * k_tiefe, dach, 0.01], anchor = BOTTOM);
-        }
 }
 
 // Snap-Lip: Lippe an der Rückseite des Vorderteils.
