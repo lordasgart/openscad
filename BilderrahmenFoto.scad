@@ -30,14 +30,6 @@ nagel_schlitz_b  = 2.5;
 nagel_schlitz_l  = 10;
 mit_nagelloch    = false;
 
-// Materialspar-Öffnungen im Rückteil (hinter dem Foto)
-mit_oeffnungen   = true;
-oeffnung_nx      = 3;     // Anzahl Öffnungen in X
-oeffnung_ny      = 2;     // Anzahl Öffnungen in Y
-oeffnung_steg    = 8;     // Stegbreite zwischen den Öffnungen
-oeffnung_auflage = 4;     // Auflage für den Fotorand (vom Fotorand nach innen)
-oeffnung_r       = 4;     // Eckenradius der Öffnungen
-
 // === Abgeleitete Größen ===
 aussen_b   = foto_breite + 2 * rahmen_breite;  // 171 mm (Rückteil Außenmaß)
 aussen_h   = foto_hoehe  + 2 * rahmen_breite;  // 108 mm
@@ -86,22 +78,7 @@ module rueckteil() {
                   papier_dicke + einlage_tol + 0.1]);
 
         if (mit_nagelloch) nagel_aussparung();
-        if (mit_oeffnungen) oeffnungen();
     }
-}
-
-module oeffnungen() {
-    feld_b = foto_breite - 2 * oeffnung_auflage;
-    feld_h = foto_hoehe  - 2 * oeffnung_auflage;
-    ob = (feld_b - (oeffnung_nx - 1) * oeffnung_steg) / oeffnung_nx;
-    oh = (feld_h - (oeffnung_ny - 1) * oeffnung_steg) / oeffnung_ny;
-
-    for (i = [0 : oeffnung_nx - 1], j = [0 : oeffnung_ny - 1])
-        translate([-feld_b/2 + ob/2 + i * (ob + oeffnung_steg),
-                   -feld_h/2 + oh/2 + j * (oh + oeffnung_steg),
-                   -0.1])
-            cuboid([ob, oh, teil_tiefe + 0.2],
-                   rounding = oeffnung_r, edges = "Z", anchor = BOTTOM);
 }
 
 // Snap-Lip: Lippe an der Rückseite des Vorderteils.
