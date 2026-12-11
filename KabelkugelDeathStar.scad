@@ -23,8 +23,14 @@ ra = 36;
 // Beide STLs liegen mit der Schnittfläche auf z=0, Kuppel nach +Z, Zentrum
 // im Ursprung. Die untere wird an z=0 gespiegelt. Der Superlaser-Krater
 // liegt danach in der hinteren Hälfte (-Y).
+// DeathStarTop_Hollow_clean.stl = Original ohne 23 entartete Mini-Körper
+// (Volumen ~0, einer invertiert) im Krater, die den Slicer stören.
+// Die Hälften überlappen minimal, damit sie zu EINEM Körper verschmelzen
+// (bloß berührende Flächen bleiben getrennte Körper).
+ueberlappung = 0.01;
 module todesstern() {
-    import(str(stl_dir, "DeathStarTop_Hollow.stl"), convexity = 10);
+    translate([0, 0, -ueberlappung])
+        import(str(stl_dir, "DeathStarTop_Hollow_clean.stl"), convexity = 10);
     mirror([0, 0, 1])
         import(str(stl_dir, "DeathStarBottom_Hollow.STL"), convexity = 10);
 }
