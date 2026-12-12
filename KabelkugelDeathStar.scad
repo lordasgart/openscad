@@ -17,18 +17,24 @@ loch_fn = 96;
 // "zusammen" = zusammengebaute Ansicht
 teil = "druck";
 
+// Drehung des Todessterns um die Hochachse: verschiebt den Superlaser-
+// Krater von der Mitte der hinteren Hälfte Richtung Loch rechts (+X).
+// 0 = mittig. Bis ~60 bleibt der Krater in der hinteren Hälfte und frei
+// vom Loch.
+krater_winkel = 45;
+
 // Außenradius der STL-Hälften (oben ~35, unten ~34.6), mit Reserve
 ra = 36;
 
 // Beide STLs liegen mit der Schnittfläche auf z=0, Kuppel nach +Z, Zentrum
 // im Ursprung. Die untere wird an z=0 gespiegelt. Der Superlaser-Krater
-// liegt danach in der hinteren Hälfte (-Y).
+// liegt danach in der hinteren Hälfte (-Y), gedreht um krater_winkel.
 // DeathStarTop_Hollow_clean.stl = Original ohne 23 entartete Mini-Körper
 // (Volumen ~0, einer invertiert) im Krater, die den Slicer stören.
 // Die Hälften überlappen minimal, damit sie zu EINEM Körper verschmelzen
 // (bloß berührende Flächen bleiben getrennte Körper).
 ueberlappung = 0.01;
-module todesstern() {
+module todesstern() rotate([0, 0, krater_winkel]) {
     translate([0, 0, -ueberlappung])
         import(str(stl_dir, "DeathStarTop_Hollow_clean.stl"), convexity = 10);
     mirror([0, 0, 1])
