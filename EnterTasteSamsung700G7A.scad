@@ -18,18 +18,20 @@ ausschnitt_b_oben  = 25.0;  // "+"-Taste bis Rand (Schablone 1 mit 25,0 passte o
 ausschnitt_b_unten = 20.2;  // "#"-Taste bis Rand (Schablone 1 mit 20,2 ging gerade so rein)
 ausschnitt_t       = 38.5;  // Backspace bis Shift, gemessen
 ausschnitt_t_oben  = 19.5;  // (*) Backspace bis Oberkante "#"-Taste
-spiel              = 0.4;   // Luft pro Seite, damit nichts klemmt
+spiel              = 0.8;   // Spalt pro Seite (Schablone 2: 0,8 mm einseitig sah richtig aus)
 
 /* [Höhen] */
-glocke_h   = 3.5;  // (*) Höhe der Gummiglocke über dem Tastaturblech
-hub        = 2.0;  // (*) Tastenhub
-taste_ueber_glocke = 2.0; // (*) Oberseite Taste über Oberkante Glocke
-platte_h   = 1.2;  // Dicke der Deckplatte
-boden_luft = 0.4;  // Restluft unter dem Rand bei voll gedrückter Taste
+mechanik_h = 0.7;  // zusammengeklappte Plastikmechanik auf dem Blech, gemessen
+glocke_h   = mechanik_h + 3.0; // Oberkante Gummiglocke über dem Blech, gemessen
+glocke_d   = 3.6;  // Durchmesser der Glocke oben, gemessen
+hub        = 3.0;  // Tastenhub, gemessen (5,5 -> 2,5 mm)
+taste_ueber_glocke = 1.76; // Oberseite bei 5,46 mm (Nachbartasten 5,5), Raster 0,2 + n * 0,12
+platte_h   = 1.16; // Dicke der Deckplatte (0,2 + 8 * 0,12)
+boden_luft = 0.36; // Restluft zwischen Rand und Mechanik bei voll gedrückter Taste
 
 /* [Stempel auf der Gummiglocke] */
-glocke_re = 11.9;  // Mitte der Glocke ab rechtem Rand des Ausschnitts
-glocke_un = 19.3;  // Mitte der Glocke ab Shift-Taste (mittig in 38,5)
+glocke_re = 11.5;  // Mitte der Glocke ab rechtem Rand des Ausschnitts (Schablone 2)
+glocke_un = 18.9;  // Mitte der Glocke ab Shift-Taste (Schablone 2)
 stempel_d = 7.0;
 
 /* [Schablone] */
@@ -42,9 +44,9 @@ griff_y     = 6;    // Mitte ab unterer Tastenkante, frei vom Fadenkreuz
 /* [Form] */
 ecke_r  = 1.5;  // Eckenradius
 rand_b  = 1.2;  // Wandstärke des umlaufenden Randes
-fase    = 0.4;  // Fase an der Oberkante
+fase    = 0.44; // Fase an der Oberkante
 symbol  = true; // Enter-Pfeil eingraviert
-symbol_tiefe = 0.4;
+symbol_tiefe = 0.44;
 
 b_oben  = ausschnitt_b_oben  - 2 * spiel;
 b_unten = ausschnitt_b_unten - 2 * spiel;
@@ -56,7 +58,7 @@ glocke_x = -(glocke_re - spiel);
 glocke_y = glocke_un - spiel;
 
 z_oben = glocke_h + taste_ueber_glocke; // Oberseite in Ruhelage über Blech
-z_rand = hub + boden_luft;              // Unterkante Rand in Ruhelage
+z_rand = mechanik_h + hub + boden_luft; // Unterkante Rand in Ruhelage
 
 assert(taste_ueber_glocke >= platte_h, "Stempel hätte negative Länge");
 assert(z_rand < z_oben - platte_h, "Kein Platz für den Rand");
@@ -137,5 +139,5 @@ else if (teil == "schablone")
     schablone();
 else {
     taste();
-    %translate([glocke_x, glocke_y, 0]) cylinder(h = glocke_h, d1 = 9, d2 = 5);
+    %translate([glocke_x, glocke_y, 0]) cylinder(h = glocke_h, d1 = 9, d2 = glocke_d);
 }
