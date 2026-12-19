@@ -14,11 +14,11 @@ $fn = 64;
 teil = "taste"; // [taste, schablone, ansicht]
 
 /* [Ausschnitt im Gehäuse] */
-ausschnitt_b_oben  = 25.6;  // (*) Breite des oberen, breiten Teils
-ausschnitt_b_unten = 20.8;  // (*) Breite des unteren, schmalen Teils
-ausschnitt_t       = 35.1;  // (*) Gesamttiefe über beide Reihen
-ausschnitt_t_oben  = 16.0;  // (*) Tiefe des oberen, breiten Teils
-spiel              = 0.3;   // Luft pro Seite, damit nichts klemmt
+ausschnitt_b_oben  = 25.0;  // "+"-Taste bis Rand (Schablone 1 mit 25,0 passte ohne Spiel)
+ausschnitt_b_unten = 20.2;  // "#"-Taste bis Rand (Schablone 1 mit 20,2 ging gerade so rein)
+ausschnitt_t       = 38.5;  // Backspace bis Shift, gemessen
+ausschnitt_t_oben  = 19.5;  // (*) Backspace bis Oberkante "#"-Taste
+spiel              = 0.4;   // Luft pro Seite, damit nichts klemmt
 
 /* [Höhen] */
 glocke_h   = 3.5;  // (*) Höhe der Gummiglocke über dem Tastaturblech
@@ -28,9 +28,16 @@ platte_h   = 1.2;  // Dicke der Deckplatte
 boden_luft = 0.4;  // Restluft unter dem Rand bei voll gedrückter Taste
 
 /* [Stempel auf der Gummiglocke] */
-glocke_x  = -10.4; // (*) Mitte der Glocke ab rechter Tastenkante
-glocke_y  = 17.3;  // (*) Mitte der Glocke ab unterer Tastenkante
+glocke_re = 11.9;  // Mitte der Glocke ab rechtem Rand des Ausschnitts
+glocke_un = 19.3;  // Mitte der Glocke ab Shift-Taste (mittig in 38,5)
 stempel_d = 7.0;
+
+/* [Schablone] */
+schablone_h = 0.8;
+griff_b     = 12;   // Griffsteg zum Herausziehen
+griff_d     = 2.4;
+griff_h     = 10;   // über der Platte
+griff_y     = 6;    // Mitte ab unterer Tastenkante, frei vom Fadenkreuz
 
 /* [Form] */
 ecke_r  = 1.5;  // Eckenradius
@@ -43,6 +50,10 @@ b_oben  = ausschnitt_b_oben  - 2 * spiel;
 b_unten = ausschnitt_b_unten - 2 * spiel;
 t_ges   = ausschnitt_t       - 2 * spiel;
 t_oben  = ausschnitt_t_oben  - 2 * spiel;
+
+// Glockenmitte relativ zur Taste (Ursprung = untere rechte Tastenecke)
+glocke_x = -(glocke_re - spiel);
+glocke_y = glocke_un - spiel;
 
 z_oben = glocke_h + taste_ueber_glocke; // Oberseite in Ruhelage über Blech
 z_rand = hub + boden_luft;              // Unterkante Rand in Ruhelage
@@ -97,11 +108,25 @@ module taste() {
     }
 }
 
-// Flache Passprobe: Umriss plus Loch an der angenommenen Glockenmitte
+// Passprobe: Umriss, Loch an der angenommenen Glockenmitte und Griff
 module schablone() {
-    linear_extrude(0.8) difference() {
+    linear_extrude(schablone_h) difference() {
         umriss();
-        translate([glocke_x, glocke_y]) circle(d = stempel_d);
+        translate([glocke_x, glocke_y]) {
+            circle(d = stempel_d);
+            // Fadenkreuz: Versatz zur Glocke direkt ablesbar
+            square([stempel_d + 5, 0.8], center = true);
+            square([0.8, stempel_d + 5], center = true);
+        }
+    }
+    // Griff mit 45°-Fuß, damit er nicht abbricht
+    translate([-b_unten / 2, griff_y, 0]) {
+        translate([-griff_b / 2, -griff_d / 2, 0])
+            cube([griff_b, griff_d, schablone_h + griff_h]);
+        translate([-griff_b / 2, 0, schablone_h - 0.01])
+            rotate([90, 0, 90]) linear_extrude(griff_b)
+                polygon([[-griff_d / 2 - 1.5, 0], [griff_d / 2 + 1.5, 0],
+                         [griff_d / 2, 1.5], [-griff_d / 2, 1.5]]);
     }
 }
 
