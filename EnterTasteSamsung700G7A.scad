@@ -17,7 +17,7 @@ teil = "taste"; // [taste, schablone, ansicht]
 ausschnitt_b_oben  = 25.0;  // "+"-Taste bis Rand (Schablone 1 mit 25,0 passte ohne Spiel)
 ausschnitt_b_unten = 20.2;  // "#"-Taste bis Rand (Schablone 1 mit 20,2 ging gerade so rein)
 ausschnitt_t       = 38.5;  // Backspace bis Shift, gemessen
-ausschnitt_t_oben  = 19.5;  // (*) Backspace bis Oberkante "#"-Taste
+ausschnitt_t_oben  = 19.5;  // Backspace bis Oberkante "#"-Taste (Foto: ca. 19,4)
 spiel              = 0.8;   // Spalt pro Seite (Schablone 2: 0,8 mm einseitig sah richtig aus)
 
 /* [Höhen] */
@@ -28,14 +28,24 @@ hub        = 3.0;  // Tastenhub, gemessen (5,5 -> 2,5 mm)
 taste_ueber_glocke = 1.76; // Oberseite bei 5,46 mm (Nachbartasten 5,5), Raster 0,2 + n * 0,12
 platte_h   = 1.16; // Dicke der Deckplatte (0,2 + 8 * 0,12)
 boden_luft = 0.36; // Restluft zwischen Rand und Mechanik bei voll gedrückter Taste
+blech_luft = 0.34; // Restluft zwischen tiefem Rand und Blech bei voll gedrückter Taste
+
+/* [Mechanik, aus Foto ausgemessen (ca. +-0,3 mm)] */
+// [rechts, links, unten, oben] ab rechtem Rand des Ausschnitts bzw. ab Shift-Taste
+mech_oben  = [1.5, 23.0, 23.0, 37.0];
+mech_unten = [2.9, 17.0, 6.2, 23.5];
+mech_luft  = 0.6;
 
 /* [Stempel auf der Gummiglocke] */
 glocke_re = 11.5;  // Mitte der Glocke ab rechtem Rand des Ausschnitts (Schablone 2)
 glocke_un = 18.9;  // Mitte der Glocke ab Shift-Taste (Schablone 2)
-stempel_d = 7.0;
+stempel_d = 6.0;    // muss in das Loch der Mechanik (ca. 6,9) eintauchen
+mulde_d   = 4.0;    // Mulde zentriert die Glocke (3,6)
+mulde_t   = 0.24;   // 0 = flacher Stempel
 
 /* [Schablone] */
 schablone_h = 0.8;
+schablone_loch_d = 7;
 griff_b     = 12;   // Griffsteg zum Herausziehen
 griff_d     = 2.4;
 griff_h     = 10;   // über der Platte
@@ -44,7 +54,9 @@ griff_y     = 6;    // Mitte ab unterer Tastenkante, frei vom Fadenkreuz
 /* [Form] */
 ecke_r  = 1.5;  // Eckenradius
 rand_b  = 1.2;  // Wandstärke des umlaufenden Randes
-fase    = 0.44; // Fase an der Oberkante
+flanke  = 1.2;  // Einzug der Oberseite durch schräge Flanken wie bei den Nachbartasten
+schicht = 0.12; // Schichthöhe, Flanken werden in diesen Stufen aufgebaut
+schicht_1 = 0.2;
 symbol  = true; // Enter-Pfeil eingraviert
 symbol_tiefe = 0.44;
 
@@ -58,7 +70,8 @@ glocke_x = -(glocke_re - spiel);
 glocke_y = glocke_un - spiel;
 
 z_oben = glocke_h + taste_ueber_glocke; // Oberseite in Ruhelage über Blech
-z_rand = mechanik_h + hub + boden_luft; // Unterkante Rand in Ruhelage
+z_rand = mechanik_h + hub + boden_luft; // Unterkante Rand über der Mechanik, Ruhelage
+z_tief = hub + blech_luft;              // Unterkante Rand neben der Mechanik, Ruhelage
 
 assert(taste_ueber_glocke >= platte_h, "Stempel hätte negative Länge");
 assert(z_rand < z_oben - platte_h, "Kein Platz für den Rand");
@@ -82,32 +95,65 @@ module pfeil() {
     }
 }
 
+module mechanik_2d() {
+    for (m = [mech_oben, mech_unten])
+        translate([spiel - m[1], m[2] - spiel])
+            square([m[1] - m[0], m[3] - m[2]]);
+}
+
+// Tiefe ab Oberseite -> Einzug der Flanke
+function einzug(t) = flanke * (1 - t / (z_oben - z_tief));
+
+// Schrägwandiger Körper von der Oberseite bis Tiefe t_max, schichtweise
+module koerper(t_max, wand = 0) {
+    n = round((t_max - schicht_1) / schicht);
+    for (i = [0 : n]) {
+        t0 = i == 0 ? 0 : schicht_1 + (i - 1) * schicht;
+        t1 = schicht_1 + i * schicht;
+        translate([0, 0, z_oben - t1])
+            linear_extrude(t1 - t0 + (i == 0 ? 0 : 0.01))
+                offset(r = 0.8) offset(delta = -einzug(t1) - wand - 0.8) umriss(); // Ecken bleiben rund
+    }
+}
+
 // Gebrauchslage, z = 0 ist das Tastaturblech
 module taste() {
-    stufen = 4;
     difference() {
         union() {
-            // Deckplatte mit Rand
             difference() {
-                translate([0, 0, z_rand])
-                    linear_extrude(z_oben - fase - z_rand) umriss();
-                translate([0, 0, z_rand - 1])
-                    linear_extrude(z_oben - platte_h - z_rand + 1)
-                        offset(delta = -rand_b) umriss();
+                koerper(z_oben - z_tief);
+                // Hohlraum unter der Deckplatte
+                intersection() {
+                    translate([0, 0, z_tief]) koerper_innen();
+                    translate([-50, -5, z_tief - 1])
+                        cube([60, 60, z_oben - platte_h - z_tief + 1]);
+                }
+                // Rand über der Mechanik kürzen, dünne Reste entfernen
+                translate([0, 0, z_tief - 1])
+                    linear_extrude(z_rand - z_tief + 1) difference() {
+                        translate([-50, -5]) square([60, 60]);
+                        offset(delta = 0.25) offset(delta = -0.25) difference() {
+                            umriss();
+                            offset(delta = mech_luft) mechanik_2d();
+                        }
+                    }
             }
-            // Fase in Schichthöhen-Stufen
-            for (i = [0 : stufen - 1])
-                translate([0, 0, z_oben - fase + i * fase / stufen - 0.01])
-                    linear_extrude(fase / stufen + 0.01)
-                        offset(delta = -(i + 1) * fase / stufen) umriss();
             // Stempel
-            translate([glocke_x, glocke_y, glocke_h])
-                cylinder(h = z_oben - platte_h / 2 - glocke_h, d = stempel_d);
+            translate([glocke_x, glocke_y, glocke_h - mulde_t])
+                cylinder(h = z_oben - platte_h / 2 - glocke_h + mulde_t, d = stempel_d);
         }
+        if (mulde_t > 0)
+            translate([glocke_x, glocke_y, glocke_h - mulde_t - 1])
+                cylinder(h = mulde_t + 1, d = mulde_d);
         if (symbol)
             translate([0, 0, z_oben - symbol_tiefe])
                 linear_extrude(symbol_tiefe + 1) pfeil();
     }
+}
+
+module koerper_innen() {
+    translate([0, 0, -z_tief - 0.005]) koerper(z_oben - z_tief, rand_b);
+    translate([0, 0, -1]) linear_extrude(1.02) offset(delta = -rand_b) umriss();
 }
 
 // Passprobe: Umriss, Loch an der angenommenen Glockenmitte und Griff
@@ -115,10 +161,10 @@ module schablone() {
     linear_extrude(schablone_h) difference() {
         umriss();
         translate([glocke_x, glocke_y]) {
-            circle(d = stempel_d);
+            circle(d = schablone_loch_d);
             // Fadenkreuz: Versatz zur Glocke direkt ablesbar
-            square([stempel_d + 5, 0.8], center = true);
-            square([0.8, stempel_d + 5], center = true);
+            square([schablone_loch_d + 5, 0.8], center = true);
+            square([0.8, schablone_loch_d + 5], center = true);
         }
     }
     // Griff mit 45°-Fuß, damit er nicht abbricht
@@ -139,5 +185,6 @@ else if (teil == "schablone")
     schablone();
 else {
     taste();
+    %linear_extrude(mechanik_h) mechanik_2d();
     %translate([glocke_x, glocke_y, 0]) cylinder(h = glocke_h, d1 = 9, d2 = glocke_d);
 }
