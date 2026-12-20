@@ -11,7 +11,7 @@
 $fn = 64;
 
 /* [Ausgabe] */
-teil = "taste"; // [taste, schablone, ansicht]
+teil = "taste"; // [taste, schablone, federn, ansicht]
 
 /* [Ausschnitt im Gehäuse] */
 ausschnitt_b_oben  = 25.0;  // "+"-Taste bis Rand (Schablone 1 mit 25,0 passte ohne Spiel)
@@ -42,6 +42,17 @@ glocke_un = 18.9;  // Mitte der Glocke ab Shift-Taste (Schablone 2)
 stempel_d = 6.0;    // muss in das Loch der Mechanik (ca. 6,9) eintauchen
 mulde_d   = 4.0;    // Mulde zentriert die Glocke (3,6)
 mulde_t   = 0.24;   // 0 = flacher Stempel
+
+/* [Federn] */
+// Blattfedern, liegend gedruckt, in der Mitte unter die Deckplatte geklebt.
+// Je eine links und rechts vom Stempel; vorderer Fuß auf dem Blech,
+// hinterer Fuß auf der flach liegenden Mechanik.
+federn      = [[0.50, 2.4], [0.58, 2.8]]; // [Dicke, Breite]: weich, hart
+feder_x     = [-3.5, -15.4]; // Mitte der Federn in der Taste, zwischen Rand und Stempel
+feder_vorn  = 2.3;           // Fuß vorn (Shift), ab unterer Tastenkante
+feder_klebe = [15, 19];      // Klebefläche
+feder_hinten = 32.3;         // Fuß hinten, vor den Haken der Mechanik
+feder_luft  = 0.1;           // Abstand der Füße in Ruhelage, Glocke trägt
 
 /* [Schablone] */
 schablone_h = 0.8;
@@ -178,13 +189,46 @@ module schablone() {
     }
 }
 
-if (teil == "taste")
+// Seitenprofil: x = Tastentiefe, y = 0 ist die Unterseite der Deckplatte.
+// Arme folgen der Biegelinie und liegen gedrückt flach an.
+module feder_profil(t) {
+    z_platte = z_oben - platte_h;
+    vorn   = z_platte - t - feder_luft;
+    hinten = vorn - mechanik_h;
+    function biegung(u) = (3 * u * u - u * u * u) / 2;
+    n = 24;
+    lv = feder_klebe[0] - feder_vorn;
+    lh = feder_hinten - feder_klebe[1];
+    punkte = concat(
+        [for (i = [n : -1 : 0]) [feder_klebe[0] - lv * i / n, -t / 2 - vorn * biegung(i / n)]],
+        [for (i = [0 : n]) [feder_klebe[1] + lh * i / n, -t / 2 - hinten * biegung(i / n)]]);
+    for (i = [0 : len(punkte) - 2])
+        hull() {
+            translate(punkte[i]) circle(d = t, $fn = 24);
+            translate(punkte[i + 1]) circle(d = t, $fn = 24);
+        }
+}
+
+module feder(f) linear_extrude(f[1]) feder_profil(f[0]);
+
+// Druckplatte: vorne 2 weiche (schmal), hinten 2 harte (breit)
+module federn_druck() {
+    for (i = [0 : len(federn) - 1], j = [0, 1])
+        translate([0, (2 * i + j) * 8, 0]) feder(federn[i]);
+}
+
+if (teil == "federn")
+    federn_druck();
+else if (teil == "taste")
     // Druckorientierung: Sichtseite auf dem Druckbett, keine Stützen
     translate([0, 0, z_oben]) rotate([180, 0, 0]) taste();
 else if (teil == "schablone")
     schablone();
 else {
     taste();
+    color("tomato") for (x = feder_x)
+        translate([x - federn[0][1] / 2, 0, z_oben - platte_h])
+            rotate([90, 0, 90]) feder(federn[0]);
     %linear_extrude(mechanik_h) mechanik_2d();
     %translate([glocke_x, glocke_y, 0]) cylinder(h = glocke_h, d1 = 9, d2 = glocke_d);
 }
