@@ -11,7 +11,7 @@
 $fn = 64;
 
 /* [Ausgabe] */
-teil = "taste"; // [taste, schablone, federn, ansicht]
+teil = "taste"; // [taste, federtaste, schablone, federn, ansicht, federansicht]
 
 /* [Ausschnitt im Gehäuse] */
 ausschnitt_b_oben  = 25.0;  // "+"-Taste bis Rand (Schablone 1 mit 25,0 passte ohne Spiel)
@@ -53,6 +53,16 @@ feder_vorn  = 2.3;           // Fuß vorn (Shift), ab unterer Tastenkante
 feder_klebe = [15, 19];      // Klebefläche
 feder_hinten = 32.3;         // Fuß hinten, vor den Haken der Mechanik
 feder_luft  = 0.1;           // Abstand der Füße in Ruhelage, Glocke trägt
+
+/* [Federtaste: Federn angedruckt, Druck hochkant auf der rechten Kante] */
+ft_dicke   = 0.45;  // eine Druckbahn
+ft_steg    = 2.4;   // Breite der Federstege
+ft_links   = 16.0;  // linke Kante der Federn ab rechter Tastenkante
+ft_vorn    = [2.6, 14.9];  // Fuß, Wurzel
+ft_hinten  = [33.5, 21.3]; // Fuß, Wurzel
+ft_fuss    = 1.5;   // Breite des Querstegs am Fuß
+ft_tasche  = 0.3;   // Freiraum in der Deckplatte, damit die Wurzel nicht verschmilzt
+ft_symbol  = 0.3;   // Gravurtiefe, hinter dem Pfeil liegt die Tasche
 
 /* [Schablone] */
 schablone_h = 0.8;
@@ -217,7 +227,110 @@ module federn_druck() {
         translate([0, (2 * i + j) * 8, 0]) feder(federn[i]);
 }
 
-if (teil == "federn")
+// ---- Federtaste ----
+z_platte = z_oben - platte_h;
+
+// Körper wie koerper(), aber rechte Flanke senkrecht (steht beim Druck auf dem Bett)
+module ft_koerper() {
+    t_max = z_oben - z_tief;
+    n = 20;
+    for (i = [0 : n - 1]) {
+        t1 = (i + 1) * t_max / n;
+        translate([0, 0, z_oben - t1]) linear_extrude(t_max / n + (i == 0 ? 0 : 0.01))
+            for (dx = [0, einzug(t1)]) translate([dx, 0])
+                offset(r = 0.8) offset(delta = -einzug(t1) - 0.8) umriss();
+    }
+}
+
+// Ein Federarm als Blatt über die ganze Breite, w = [Fuß, Wurzel]
+module ft_arm(w, boden) {
+    n = 24;
+    s = sign(w[1] - w[0]);
+    l = abs(w[1] - w[0]);
+    z0 = z_platte + ft_tasche - ft_dicke / 2 - 0.3;  // Mittellinie an der Wurzel
+    z1 = boden + feder_luft + ft_dicke / 2;          // Mittellinie am Fuß
+    function pt(i) = let (u = i / n)
+        [w[1] - s * l * u, z0 - (z0 - z1) * (3 * u * u - u * u * u) / 2];
+    difference() {
+        translate([-ft_links, 0, 0]) rotate([90, 0, 90]) linear_extrude(ft_links) {
+            for (i = [0 : n - 1]) hull() {
+                translate(pt(i)) circle(d = ft_dicke, $fn = 24);
+                translate(pt(i + 1)) circle(d = ft_dicke, $fn = 24);
+            }
+            // Wurzelblock an der Deckplatte
+            translate([min(w[1], w[1] + s * 1), z0 - ft_dicke / 2])
+                square([1, z_oben - platte_h / 2 - z0 + ft_dicke / 2]);
+        }
+        // Fenster mit 45°-Giebel, ohne Stützen druckbar
+        a = w[0] + s * ft_fuss;
+        b = w[1];
+        h = abs(b - a) / 2;
+        spitze = ft_links - ft_steg;
+        translate([0, 0, -1]) linear_extrude(z_platte + ft_tasche + 1)
+            polygon([[-ft_steg, a], [-(spitze - h), a], [-spitze, (a + b) / 2],
+                     [-(spitze - h), b], [-ft_steg, b]]);
+    }
+}
+
+// Rand links innen mit 45° statt überhängend
+module ft_randkeil(x, y0, y1) {
+    d = z_platte - z_tief;
+    translate([0, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0)
+        polygon([[x, z_tief], [x - rand_b, z_tief],
+                 [x - rand_b, z_platte + 0.1], [x + d + 0.1, z_platte + 0.1]]);
+}
+
+module federtaste() {
+    difference() {
+        union() {
+            difference() {
+                ft_koerper();
+                intersection() {
+                    translate([0, 0, z_tief]) koerper_innen();
+                    translate([-50, -5, z_tief - 1]) cube([60, 60, z_platte - z_tief + 1]);
+                }
+                // rechts kein Rand, dort laufen die Federn bis zum Druckbett
+                translate([-4, rand_b + 0.6, z_tief - 1])
+                    cube([5, t_ges - 2 * rand_b - 1.2, z_platte - z_tief + 1]);
+                // Rand über der Mechanik kürzen
+                translate([0, 0, z_tief - 1]) linear_extrude(z_rand - z_tief + 1) difference() {
+                    translate([-50, -5]) square([60, 60]);
+                    offset(delta = 0.25) offset(delta = -0.25) difference() {
+                        umriss();
+                        offset(delta = mech_luft) mechanik_2d();
+                    }
+                }
+                // Taschen über den Federarmen
+                for (w = [[ft_vorn[0] - 0.6, ft_vorn[1]], [ft_hinten[1], ft_hinten[0] + 0.6]])
+                    translate([-ft_links - 0.3, w[0], z_platte - 0.5])
+                        cube([ft_links + 1, w[1] - w[0], ft_tasche + 0.5]);
+            }
+            intersection() {
+                ft_koerper();
+                ft_randkeil(-b_unten + rand_b, rand_b, t_ges - t_oben);
+            }
+            // Stempel, nach rechts unten mit 45°-Anlauf
+            hull() {
+                translate([glocke_x, glocke_y, glocke_h - mulde_t])
+                    cylinder(h = z_platte + 0.2 - glocke_h + mulde_t, d = stempel_d);
+                translate([glocke_x + 1, glocke_y, z_platte])
+                    cylinder(h = 0.2, d = stempel_d);
+            }
+            ft_arm(ft_vorn, 0);
+            ft_arm(ft_hinten, mechanik_h);
+        }
+        translate([glocke_x, glocke_y, glocke_h - mulde_t - 1])
+            cylinder(h = mulde_t + 1, d = mulde_d);
+        if (symbol) translate([0, 0, z_oben - ft_symbol])
+            linear_extrude(ft_symbol + 1) pfeil();
+    }
+}
+
+if (teil == "federtaste")
+    rotate([0, 90, 0]) federtaste();
+else if (teil == "federansicht")
+    federtaste();
+else if (teil == "federn")
     federn_druck();
 else if (teil == "taste")
     // Druckorientierung: Sichtseite auf dem Druckbett, keine Stützen
