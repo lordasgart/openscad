@@ -17,6 +17,9 @@ oese_winkel = 0;
 // Y-Position der Öse: über dem Schwerpunkt, damit der Mond gerade hängt
 oese_y = 27.5;
 
+// Mondstruktur auf der Unterseite (false = glatte Kugel)
+struktur = true;
+
 /* [Hidden] */
 // Mondkugel, aus der STL-Außenfläche eingepasst (Abweichung ~0.5 mm)
 kugel_m = [-0.17, 5.13, 73.16];
@@ -26,19 +29,40 @@ kugel_r = 72.45;
 fuss_m = [-4, 18.7];
 fuss_r = 35;
 fuss_h = 23;
+// Struktur unten = geklontes Stück der echten Mondoberfläche (obere
+// Rückseite mit kleinem Krater). Drehung um die Kugelmitte so gewählt,
+// dass die Ränder möglichst gut zur Umgebung passen.
+klon_drehung = [-117.6, -9.4, 317.1];
+// Dicke des geklonten Stücks (tiefer als der Krater)
+klon_t = struktur ? 4 : 0;
+// Überstand der Struktur unter die Kugelform, damit der Mond auf z=0 steht
+klon_unten = 1.052;
 
-module mondkugel() translate(kugel_m) sphere(r = kugel_r, $fn = 360);
+module mond() import(stl, convexity = 10);
+// t = Abstand unter der Mondoberfläche
+module mondkugel(t = 0) translate(kugel_m) sphere(r = kugel_r - t, $fn = 360);
+module fussbereich(plus = 0) translate([fuss_m.x, fuss_m.y, -5])
+    cylinder(r = fuss_r + plus, h = fuss_h + 5, $fn = 180);
 
-// Alles, was im Fußbereich über die Kugelform hinausragt
+module klon() intersection() {
+    difference() {
+        translate(kugel_m) rotate(klon_drehung) translate(-kugel_m) mond();
+        // minimal tiefer, damit Klon und Kern verschmelzen
+        mondkugel(klon_t + 0.2);
+    }
+    fussbereich(0.2);
+}
+
+// Alles im Fußbereich außerhalb der Kugelform (bzw. Platz für den Klon)
 module standfuss() difference() {
-    translate([fuss_m.x, fuss_m.y, -5]) cylinder(r = fuss_r, h = fuss_h + 5, $fn = 180);
-    mondkugel();
+    fussbereich();
+    mondkugel(klon_t);
 }
 
 // Füllt den Hohlraum. Das Profil [Radius, Höhe] liegt überall zwischen der
 // Hohlraumdecke und dem Stadtboden darüber (an der STL ausgemessen).
 module fuellung() intersection() {
-    mondkugel();
+    mondkugel(klon_t);
     translate([0, 17, 0]) rotate_extrude($fn = 180)
         polygon([[0, -5], [36, -5], [36, 10], [24, 16.5], [16, 21.2],
                  [12, 23.8], [6, 26], [0, 26.5]]);
@@ -54,11 +78,12 @@ module aufhaengung() {
 }
 
 // Tiefster Punkt der Kugel auf z=0
-translate([0, 0, kugel_r - kugel_m.z]) {
+translate([0, 0, kugel_r - kugel_m.z + (struktur ? klon_unten : 0)]) {
     difference() {
-        import(stl, convexity = 10);
+        mond();
         standfuss();
     }
     fuellung();
+    if (struktur) klon();
     if (oese) aufhaengung();
 }
