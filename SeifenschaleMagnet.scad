@@ -37,14 +37,16 @@ tropf = 4;
 
 /* Lasche */
 //Länge ab Spitze nach hinten
-lasche = 25;
+lasche = 30;
 lasche_wand = 3;
-//Spiel ringsum
+//Spiel seitlich und vorne
 spiel = 0.3;
+//Spiel oben und unten (nach Passprobe von 0.3 auf 0.05 verringert)
+spiel_h = 0.05;
 
 xm = l/2;
 //Unterseite der Schale
-z0 = h + spiel;
+z0 = h + spiel_h;
 zoben = z0 + hoehe;
 
 function hoch(v) = sign(v) * sqrt(abs(v));
@@ -78,7 +80,7 @@ module innen() {
 
 //Platz für den alten Halter
 module halterraum() {
-    translate([0,0,-spiel]) linear_extrude(h + 2*spiel)
+    translate([0,0,-spiel_h]) linear_extrude(h + 2*spiel_h)
         offset(delta=spiel, $fn=180) umriss();
 }
 
@@ -96,7 +98,7 @@ module laschenumriss(d) {
 
 module laschenkoerper() {
     d = spiel + lasche_wand;
-    zu = -spiel - lasche_wand;
+    zu = -spiel_h - lasche_wand;
     hull() {
         //Fase unten
         translate([0,0,zu]) linear_extrude(0.01) laschenumriss(d-2);
