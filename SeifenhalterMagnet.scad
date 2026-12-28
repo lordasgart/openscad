@@ -8,8 +8,8 @@ l=75.8;
 b=46.3;
 //Höhe / Dicke
 h=11.15;
-//Radius der Spitze (aus dem Scan angepasst)
-r=14;
+//Radius der Spitze (per Passprobe am Halter bestätigt)
+r=15;
 
 module umriss() {
     //hull legt die Seiten automatisch tangential an den Kreis
