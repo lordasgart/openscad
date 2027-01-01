@@ -9,4 +9,9 @@ When applying any rounding to an object (minkowski, offset, rotate_extrude, etc.
 
 ## STL export
 
-Export STL files to `/home/lordasgart/Nextcloud/Documents/3D/STL/` (named after the .scad file, e.g. `Keil.scad` → `Keil.stl`) unless told otherwise. Do not put STLs in the repo. OrcaSlicer is at `~/Portable/OrcaSlicer_Linux_AppImage_Ubuntu2404_V*.AppImage` (use the newest version).
+Export STL files to `/home/lordasgart/Nextcloud/Documents/3D/STL/` (named after the .scad file, e.g. `Keil.scad` → `Keil.stl`) unless told otherwise. Do not put STLs in the repo.
+
+OrcaSlicer depends on the machine (check with `flatpak info com.orcaslicer.OrcaSlicer`):
+
+- Flatpak found: start with `flatpak run com.orcaslicer.OrcaSlicer` (config in `~/.var/app/com.orcaslicer.OrcaSlicer/config/OrcaSlicer/`).
+- Otherwise (the other machine): AppImage at `~/Portable/OrcaSlicer_Linux_AppImage_Ubuntu2404_V*.AppImage` (use the newest version).
